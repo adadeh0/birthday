@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday!</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        #content {
+            z-index: 10;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 2s ease-in;
+            pointer-events: none;
+        }
+
+        h1 { font-size: 2.5rem; margin-bottom: 10px; color: #ff69b4; }
+        p { font-size: 1.2rem; line-height: 1.5; max-width: 80%; margin: 0 auto; }
+        
+        /* Tombol Start agar musik bisa jalan (Kebijakan Browser) */
+        #start-btn {
+            z-index: 20;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            background: #ff69b4;
+            border: none;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255,105,180,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <button id="start-btn">Klik untuk Kejutan ✨</button>
+
+    <div id="content">
+        <h1 id="title">B'day beautiful gurl ♡</h1>
+        <p id="timer"></p>
+        <br>
+        <p>So glad to be one of the ppl who gets to say this to u!<br>Love u always forever and ever!!</p>
+        <h2>Happy Birthday! ♡</h2>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <audio id="bgMusic" loop>
+        <source src="lagu.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('start-btn');
+        const content = document.getElementById('content');
+        const music = document.getElementById('bgMusic');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particles = [];
+        const colors = ['#ff69b4', '#ff1493', '#ffffff', '#ffd700', '#00ced1'];
+
+        class Particle {
+            constructor(x, y, color, targetX, targetY) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.targetX = targetX;
+                this.targetY = targetY;
+                this.vx = (Math.random() - 0.5) * 10;
+                this.vy = (Math.random() - 0.5) * 10;
+                this.radius = Math.random() * 2 + 1;
+                this.friction = 0.95;
+                this.gravity = 0.02;
+                this.isForming = false;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+
+            update() {
+                if (!this.isForming) {
+                    this.vx *= this.friction;
+                    this.vy *= this.friction;
+                    this.vy += this.gravity;
+                    this.x += this.vx;
+                    this.y += this.vy;
+                } else {
+                    // Animasi membentuk hati
+                    this.x += (this.targetX - this.x) * 0.05;
+                    this.y += (this.targetY - this.y) * 0.05;
+                }
+                this.draw();
+            }
+        }
+
+        function createHeart() {
+            const points = [];
+            for (let t = 0; t <= Math.PI * 2; t += 0.1) {
+                // Persamaan Matematika Hati
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+                points.push({ x: x * 15 + canvas.width / 2, y: y * 15 + canvas.height / 2 - 50 });
+            }
+            return points;
+        }
+
+        function init() {
+            const heartPoints = createHeart();
+            for (let i = 0; i < heartPoints.length; i++) {
+                particles.push(new Particle(
+                    Math.random() * canvas.width,
+                    canvas.height,
+                    colors[Math.floor(Math.random() * colors.length)],
+                    heartPoints[i].x,
+                    heartPoints[i].y
+                ));
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => p.update());
+            requestAnimationFrame(animate);
+        }
+
+        // Timer Real-time
+        function updateTimer() {
+            const startDate = new Date("2007-09-19"); // Ganti tanggal lahir di sini
+            const now = new Date();
+            const diff = now - startDate;
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const mins = Math.floor((diff / (1000 * 60)) % 60);
+            const secs = Math.floor((diff / 1000) % 60);
+
+            document.getElementById('timer').innerText = `${days} days ${hours} hours ${mins} minutes ${secs} seconds`;
+        }
+
+        startBtn.addEventListener('click', () => {
+            startBtn.style.display = 'none';
+            music.play();
+            init();
+            animate();
+            
+            setTimeout(() => {
+                particles.forEach(p => p.isForming = true);
+                content.style.opacity = '1';
+                setInterval(updateTimer, 1000);
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
